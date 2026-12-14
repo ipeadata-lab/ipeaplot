@@ -4,6 +4,8 @@
 
 ## ipeaplot 1.0.0
 
+CRAN release: 2026-08-31
+
 - [`theme_ipea()`](https://ipeadata-lab.github.io/ipeaplot/reference/theme_ipea.md):
   axis/tick/border/gridlines now render at exactly 0.5pt, axis and
   legend text at exactly 7pt, and axis labels are spaced 1mm from ticks,
