@@ -1,7 +1,7 @@
 Type: Package
 Package: ipeaplot
 Title: Add Ipea Editorial Standards to 'ggplot2' Graphics
-Version: 1.0.0.9000
+Version: 2.0.0
 Authors@R: c(
     person("Pedro", "Ferreira", role=c("aut","cre"), email="pedro.ferreira2@ipea.gov.br"),
     person("Pedro","Jorge", role=c("aut"), email="pedro.alves@ipea.gov.br"),
@@ -10,45 +10,37 @@ Authors@R: c(
     person("Rafael H. M.", "Pereira", role = "aut", email="rafa.pereira.br@gmail.com"),
     person("Lucas","Mation", role="aut", email="lucas.mation@ipea.gov.br"),
     person("Fabio","Vaz", role="ctb", email="fabio.vaz@ipea.gov.br"),
-    person("Ipea - Institue for Applied Economic Research", role = c("cph", "fnd")))
+    person("Ipea - Institute for Applied Economic Research", role = c("cph", "fnd")))
 Maintainer: Pedro Ferreira <pedro.ferreira2@ipea.gov.br>
-Description: Convenient functions to create 'ggplot2' graphics following the 
-             editorial guidelines of the  Institute for Applied Economic 
-             Research (Ipea).
+Description: Convenient functions to create 'ggplot2' graphics following the
+    editorial guidelines of the Institute for Applied Economic Research (Ipea):
+    a theme, editorial styles for each series of publications, colour palettes,
+    axis scales with the Ipea number format, layers for lines, points and data
+    labels, a function that checks a plot against the standard, and a function
+    that saves it as an editable vector file.
 License: MIT + file LICENSE
 URL: https://github.com/ipeadata-lab/ipeaplot
 BugReports: https://github.com/ipeadata-lab/ipeaplot/issues
 Depends: 
-    R (>= 3.3.2)
+    R (>= 4.1.0)
 Imports:
-    checkmate,
-    ggplot2,
+    ggplot2 (>= 4.0.0),
     grDevices,
-    paletteer,
+    grid,
+    ragg,
     scales,
-    rlang,
-    ggthemes,
     svglite,
-    ragg
+    systemfonts,
+    tools
 Suggests: 
-    abjData,
-    data.table,
-    dplyr,
-    forcats,
     knitr,
-    patchwork,
-    purrr,
-    reshape,
+    marquee,
+    png,
     rmarkdown,
-    sf,
-    sysfonts,
     testthat (>= 3.0.0),
-    tidyr,
     withr
-VignetteBuilder:
-    knitr
-LazyData: true
+VignetteBuilder: knitr
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.2
 Config/testthat/edition: 3

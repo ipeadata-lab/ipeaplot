@@ -5,7 +5,5 @@ articles:
 - title: Articles
   contents:
   - intro_ipeaplot
-- title: internal
-  contents:
   - cookbook
 

@@ -1,476 +1,448 @@
 ---
-title: "Cookbook ipeaplot"
-date: "`r Sys.Date()`"
-output:
-  html_document:
-    df_print: paged
-urlcolor: blue
-Vignette: >
-  %\VignetteIndexEntry{Cookbook} 
+title: "Livro de receitas: doze gráficos publicados pelo Ipea"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Livro de receitas: doze gráficos publicados pelo Ipea}
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}\n
+  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r, include = FALSE}
+mm <- function(x) x / 25.4
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  eval = identical(tolower(Sys.getenv("NOT_CRAN")), "true"),
+  dev = "ragg_png",
+  dpi = 150,
+  fig.width = mm(164),   # largura de Texto para Discussão e Nota Técnica
+  fig.height = mm(70),
   out.width = "100%"
 )
 ```
-O **ipeaplot** é um pacote em R desenvolvido para facilitar a padronização de gráficos e figuras seguindo a política editorial do Instituto de Pesquisa Econômica Aplicada (Ipea). 
 
-Nesta vinheta, apresentamos exemplos práticos do uso do pacote para gerar visulizações de dados comuns em textos e relatórios do Ipea. 
+## 1. Introdução
 
-Em algumas figuras, os ajustes necessários para atender às diretrizes estilísticas do Editorial do Ipea demandam a criação de códigos específicos, extrapolando as configurações pré-estabelecidas no **ipeaplot**. 
+Esta vinheta reúne doze gráficos publicados pelo Instituto de Pesquisa Econômica Aplicada
+(Ipea) em 2024 e 2025, refeitos com o ipeaplot. Cada seção é uma receita: indica a
+publicação de origem, descreve o que o gráfico tem de particular e traz o código completo,
+que pode ser copiado e adaptado. A apresentação geral do pacote está na vinheta
+*Introdução ao ipeaplot*.
 
-Essa vinheta tem, por isso, um formato de *cookbook*, proporcionando orientações práticas para a utilização de outros recursos do `ggplot2`.
+As receitas estão em três grupos: barras (seções 2 a 7), linhas (seções 8 a 10) e
+combinações e outros tipos (seções 11 a 13). Os gráficos vêm de Textos para Discussão,
+Notas Técnicas, livros e relatórios, de modo que cada estilo do pacote aparece pelo menos
+uma vez.
 
-Em todos os exemplos, é exibida a versão "bruta" da figura, tal como foi submetida à Coordenação do Editorial. Em seguida, indicamos como é possível, com o **ipeaplot** e algumas linhas de código adicionais, atingir o nível de padronização necessário às publicações do Ipea.
+Dois pontos valem para todas as receitas. O primeiro diz respeito aos dados. Nos gráficos
+com rótulos, os valores foram copiados dos rótulos. Nos demais, foram calculados pela
+posição das barras, das linhas e dos pontos no arquivo PDF da publicação; são, portanto,
+aproximações, e servem para mostrar o gráfico, não para citar o dado. O segundo diz
+respeito ao título e à fonte, que não aparecem nas figuras: o Editorial do Ipea os compõe
+no texto do documento.
 
-```{r eval=FALSE, message=FALSE, warning=FALSE, results='hide'}
-# Leitura de bibliotecas
-library(ipeaplot)
+```{r}
 library(ggplot2)
-library(dplyr)
-library(data.table)
-library(abjData)
-library(reshape)
-library(knitr)
-
+library(ipeaplot)
 ```
 
-```{r eval=FALSE, message=FALSE, warning=FALSE}
-# Leitura dos dados
-## Gráfico 1
-Ano <- factor(c(2000,2005,2010,2015,2020,2025,2030,2035,2040,2045,2050))
-Populacao <- c(6.1,6.5,6.9,7.3,7.7,8.0,8.3,8.6,8.9,9.1,9.3)
-labels <- as.character(Populacao)
-labels <- gsub("." , "," , labels, fixed=T)
-base_graf1 <- data.frame(Ano,Populacao,labels)
+Os conjuntos de dados maiores acompanham o pacote, em arquivos CSV. A função a seguir,
+usada em quatro receitas, lê um desses arquivos.
 
-## Gráfico 2
-Ano <- factor(c(1950,	1951,	1952,	1953,	1954,	1955,	1956,	1957,	1958,	
-                1959,	1960,	1961,	1962,	1963,	1964,	1965,	1966,	1967,
-                1968,	1969,	1970,	1971,	1972,	1973,	1974,	1975,	1976,
-                1977,	1978,	1979,	1980,	1981,	1982,	1983,	1984,	1985,
-                1986,	1987,	1988,	1989,	1990,	1991,	1992,	1993,	1994,
-                1995,	1996,	1997,	1998,	1999,	2000,	2001,	2002,	2003,
-                2004,	2005,	2006,	2007,	2008,	2009,	2010,	2011,	2012,
-                2013,	2014))
-Populacao<- c( 1.850116458,	1.791417471,	1.760491225,	1.751060624,
-               1.757374206,	1.773968217,	1.795950884,	1.81926587,
-               1.840930397,	1.860403495,	1.879485845,	1.90178203,
-               1.931384556,	1.96968284 ,	2.011263472,  2.052385316,
-               2.083875031,	2.098137208,	2.091095193,	2.06831928,
-               2.043373483,	2.018775478,	1.985792138,	1.944170268,
-               1.898407101,	1.850171278,	1.807798778,	1.779963926,
-               1.770930519,	1.77532254 ,	1.778741317,	1.77934085,	
-               1.787498884,	1.803957627,	1.823106379,	1.844715108,
-               1.856490979,	1.844087147,	1.801286156,	1.7376904,
-               1.669804195,	1.607655387,	1.548374095,	1.4949701,
-               1.447065626,	1.399607643,  1.354384982,	1.318725392,
-               1.294773864,	1.279786607,	1.268049775,	1.257045807,
-               1.248951736,	1.243210965,	1.239058923,	1.236026043,
-               1.23309632,	1.229128787,	1.223387196,	1.215887987,
-               1.207869122,	1.198749205,	1.186540058,	1.170622969,
-               1.151783904)
-labels <- as.character(Populacao)
-labels <- gsub("." , "," , labels, fixed=T)
-base_graf2<- data.frame(Ano,Populacao, labels)
-
-## Gráfico 3
-# Valores Hipoteticos
-Pais <- factor(c("Ìndia","Japão","Alemanha","Reino Unido","França",
-                 "Arábia Saudita","Rússia","China","Estados Unidos"))
-Gasto <- c(40,50,50,60,70,40,90,207,640)
-base_graf3<- data.frame(Pais,Gasto)
-base_graf3$pos <- ifelse(base_graf3$Pais == 'Estados Unidos',2,1)
-
-library(dplyr)
-base_graf3 <- base_graf3 %>%
-  group_by(pos) %>%
-  mutate(total = sum(Gasto))
-
-## Gráfico 4
-Ano <- seq(2009,2020,1)
-Exabytes <- c(130,360,750,1400,3100,6000,10000,14000,19000,25000,31500,40000)
-
-base_graf4 <- data.frame(Ano,Exabytes)
-
-## Gráfico 5
-
-Ano <- seq(2004,2013,1)
-Mundo <- c(4.2,3.8,4.1,4,1.5,-2,4,2.9,2.4,2.1)
-UE <- c(2.6,2.2,3.4,3.2,0.6,-4.6,2.1,1.7,-0.4,0)
-
-base_graf5 <- data.frame(Ano,Mundo,UE)
-base_graf5<- melt(base_graf5, id=c("Ano"))
-
-## Gráfico 6
-pais <- c("Áustria","Bélgica","Bulgária","Croácia","Chipre","República Tcheca",
-          "Dinamarca","Estônia","Finlândia","França","Alemanha","Grécia",
-          "Hungria","Irlanda","Itália","Letônia","Lituânia","Luxemburgo",
-          "Malta","Holanda","Polônia","Portugal","România",
-          "Eslováquia","Eslovênia","Espanha","Suécia","Reino Unido")
-
-petroleo <- c(90,100,97,72,104,96,-37,60,90,97,96,100,
-              81,102,89,104,90,98,98,97,96,98,52,89,107,96,95,38)
-
-base_graf6 <- data.frame(pais,petroleo)
-
-## Gráfico 7
-pais <- c("África do Sul","Brasil","Federação Russa",
-          "China","Índia","OCDE")
-
-final <- c(0.695,0.55,0.43,0.413,0.38,0.315)
-
-inicio <- c(0.67,0.61,0.4,0.33,0.32,0.297)
-
-base_graf7 <- data.frame(pais,final,inicio)
-
-## Gráfico 8
-# link <- 'https://github.com/ipeadata-lab/ipeaplot/files'
-# base_graf8 <- data.table::fread(paste0(link,'/12239277/dados_grafico9.csv'),
-#                                 dec = ",", encoding = 'Latin-1')
-
-base_graf8 <- data.table(pais = c("Nigéria", "Vietnã", "Índia", "Indonésia", 
-                         "Malásia", "China", "Arábia Saudita", "África do Sul", "México", 
-                         "Turquia", "Brasil", "Argentina", "Austrália", "Rússia", "Polônia", 
-                         "Canadá", "USA", "Fraça", "Reino Unido", "Espanha", "Coreia do Sul", 
-                         "Itália", "Japão", "Alemanha"), 
-                `crescimento medio do PIB per capita_perct` = c(2,0.5, 0.8, 0.5, 1, 0.1, 1.1, 0.4, 0.5, 0.5, 0.3, 0.5, 0.7, -0.2,
-                                                                -0.1, 0.5, 0.5, 0.3, 0.32, 0.3, 0.12, 0.1, -0.1, 0),
-                `crescimento populacional medio_perct` = c(3.9,5.3, 4.6, 4.2, 3.65, 4.2, 3.1, 3.62, 3.46, 3.3, 3.4, 3.1, 2.5, 
-                                                           3.37, 3.1, 2.2, 2.2, 2.2, 2.18, 2.1, 2.28, 1.9, 2.1, 1.8),
-                `crescimento do PIB (ppc)_perct` = c(5.9,5.8, 5.4, 4.7, 4.65, 4.3, 4.2, 4.02, 3.96, 3.8, 3.7, 3.6, 3.2, 
-                                                     3.17, 3, 2.7, 2.7, 2.5, 2.5, 2.4, 2.4, 2, 2, 1.8))
+```{r}
+ler_dados <- function(arquivo) {
+  read.csv(system.file("extdata", "cookbook", arquivo, package = "ipeaplot"),
+           encoding = "UTF-8")
+}
 ```
 
+## 2. Barras agrupadas com rótulos
 
-## Gráfico 1
+Gráfico 4 do livro
+[*50 anos de regiões metropolitanas no Brasil e a Política Nacional de Desenvolvimento Urbano*](https://repositorio.ipea.gov.br/handle/11058/13179)
+(2024), página 181 do PDF. Compara a participação de dois grupos de capitais no PIB, em
+seis anos.
 
+As barras de cada ano ficam lado a lado com `position_dodge()`, e a mesma posição é
+informada aos rótulos, para que cada um fique sobre a sua barra. O argumento `accuracy`
+define as duas casas decimais dos rótulos e do eixo. A quebra de linha no nome da primeira
+série (`\n`) faz a legenda caber nos 124 mm de largura dos livros.
 
-### Original
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
- knitr::include_graphics(paste0(getwd(),"/prints_original/grafico1.png"))
-#![graph](prints_original/grafico1.png){fig-align="center", width='80%'}
+```{r, fig.width = mm(124), fig.height = mm(57)}
+capitais <- data.frame(
+  ano   = rep(c("1920", "1939", "1949", "1959", "1970", "1975"), 2),
+  grupo = rep(c("São Paulo, Rio de Janeiro, Recife,\nBelo Horizonte, Salvador e Porto Alegre",
+                "Demais capitais"), each = 6),
+  valor = c(83.80, 88.03, 89.41, 89.55, 86.70, 86.15,
+            16.20, 11.97, 10.59, 10.45, 13.30, 13.85)
+)
+# ordem da legenda igual à do original
+capitais$grupo <- factor(capitais$grupo, levels = unique(capitais$grupo))
+
+ggplot(capitais, aes(ano, valor, fill = grupo)) +
+  geom_col(width = 0.58, position = position_dodge(width = 0.58)) +
+  geom_text_ipea(aes(label = valor), accuracy = 0.01,
+                 position = position_dodge(width = 0.58)) +
+  scale_x_ipea_discrete() +
+  scale_y_ipea_continuous(limits = c(0, 100), breaks = seq(0, 100, 10), flush = TRUE,
+                          labels = label_ipea(accuracy = 0.01)) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("livro")
 ```
 
+## 3. Barras empilhadas com rótulos dentro
 
-### Padrão ipea
-```{r eval=FALSE, message=FALSE, warning=FALSE}
-graf1 <- ggplot(data=base_graf1, aes(x=as.numeric(as.character(Ano)), y=Populacao)) +
-  geom_bar(stat="identity", fill = '#015f96', width=2) +
-  geom_rug(aes(x = as.numeric(as.character(Ano)) - 2.5),
-           outside = TRUE, sides = "b", length = unit(2, "mm"), linewidth = 0.25) +
-  coord_cartesian(expand = TRUE, clip = "off") +
-  labs(fill = "",
-       title="GRÁFICO 1",
-       subtitle="Evolução do crescimento da população mundial 2000-2050\n(Em bilhões)",
-       caption = 'Fonte: United Nations (2012a).\nTradução dos autores.') +
-  theme_ipea(x_breaks = 11,include_ticks = F,
-             include_x_text_title = F,include_y_text_title = F) +
-  geom_text(aes(label = gsub("\\.", ",",round(Populacao,1))),
-            hjust = 0.5, vjust = -0.5)
+Gráfico 2 do Texto para Discussão 2956,
+[*O papel da política fiscal no enfrentamento da desigualdade de gênero e raça no Brasil*](https://repositorio.ipea.gov.br/handle/11058/12834)
+(2024), página 24 do PDF. Mostra a incidência dos tributos diretos e indiretos na renda,
+por sexo e por cor.
+
+Com `where = "inside"`, `geom_text_ipea()` centra o rótulo em cada parte da barra e
+escolhe, entre branco e preto, a cor que contrasta com o preenchimento. O argumento
+`reverse = TRUE` põe a primeira série embaixo, como no original, e precisa ser repetido
+nas barras e nos rótulos. O espaço que separa a média dos demais grupos é uma categoria
+vazia, incluída nos níveis do fator e mantida no eixo com `drop = FALSE`.
+
+```{r, fig.height = mm(68)}
+tributos <- data.frame(
+  grupo = rep(c("Homens", "Mulheres", "Brancos", "Negros", "Média"), 2),
+  tipo  = rep(c("Tributos diretos", "Tributos indiretos"), each = 5),
+  valor = c(8.7, 7.5, 8.9, 7.2, 8.3, 10.2, 10.2, 9.7, 10.8, 10.2)
+)
+# a categoria " " não tem dados: serve para afastar a média dos demais grupos
+tributos$grupo <- factor(tributos$grupo,
+                         levels = c("Homens", "Mulheres", "Brancos", "Negros", " ", "Média"))
+
+ggplot(tributos, aes(grupo, valor, fill = tipo)) +
+  geom_col(width = 0.4, position = position_stack(reverse = TRUE)) +
+  geom_text_ipea(aes(label = valor), where = "inside", accuracy = 0.1,
+                 position = position_stack(vjust = 0.5, reverse = TRUE)) +
+  scale_x_ipea_discrete(drop = FALSE) +
+  scale_y_ipea_continuous(limits = c(0, 20), breaks = seq(0, 20, 2), flush = TRUE,
+                          labels = label_ipea(accuracy = 0.1)) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("td")
 ```
 
+## 4. Muitas categorias, com uma barra em destaque
 
-```{r eval=FALSE, message=FALSE, warning=FALSE, results='hide'}
-png(paste0(getwd(),"/prints_ipeaplot/grafico1.png"),  width=724, height=546)
-print(graf1)
-dev.off()
+Gráfico 12 do relatório
+[*Dados nacionais em segurança pública (2022-2023)*](https://repositorio.ipea.gov.br/handle/11058/17088)
+(2025), página 50 do PDF. Traz a taxa de roubo de carga das 27 Unidades da Federação e a
+do Brasil, que aparece em outra cor.
 
+`scale_fill_ipea_highlight()` pinta a categoria indicada com a cor de destaque do estilo e
+as demais com a primeira cor da paleta. Para isso, a variável das categorias também é
+mapeada em `fill`. Com 28 nomes no eixo, `angle = 90` os escreve na vertical. O original
+tem apenas os dois eixos, sem a moldura completa, o que se obtém com `frame = "axes"`.
+
+```{r, fig.width = mm(144), fig.height = mm(86)}
+roubo <- data.frame(
+  uf = c("Rio de Janeiro", "São Paulo", "Mato Grosso", "Brasil", "Paraná", "Pernambuco",
+         "Amapá", "Bahia", "Minas Gerais", "Pará", "Goiás", "Espírito Santo",
+         "Rio Grande do Sul", "Ceará", "Alagoas", "Distrito Federal", "Paraíba", "Piauí",
+         "Maranhão", "Santa Catarina", "Amazonas", "Rio Grande do Norte",
+         "Mato Grosso do Sul", "Acre", "Rondônia", "Roraima", "Tocantins", "Sergipe"),
+  valor = c(24.6, 13.6, 7.8, 6.1, 4.1, 3.6, 2.4, 2.2, 1.6, 1.3, 1.2, 1.1, 1.1, 0.7, 0.6,
+            0.5, 0.5, 0.5, 0.5, 0.4, 0.4, 0.2, 0.1, 0, 0, 0, 0, 0)
+)
+# as barras seguem a ordem dos dados, e não a ordem alfabética
+roubo$uf <- factor(roubo$uf, levels = roubo$uf)
+
+ggplot(roubo, aes(uf, valor, fill = uf)) +
+  geom_col(width = 0.5) +
+  geom_text_ipea(aes(label = valor), accuracy = 0.1) +
+  scale_fill_ipea_highlight("Brasil", style = "relatorio") +
+  scale_x_ipea_discrete(angle = 90) +
+  scale_y_ipea_continuous(limits = c(0, 30), breaks = seq(0, 30, 5), flush = TRUE) +
+  labs(x = NULL, y = "Taxa por 100 mil habitantes") +
+  theme_ipea("relatorio", frame = "axes")
 ```
 
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
- knitr::include_graphics(paste0(getwd(),"/prints_ipeaplot/grafico1.png"))
+## 5. Barras horizontais ordenadas
+
+Gráfico 1 do Texto para Discussão 2967,
+[*Antártica, meio ambiente e mudanças climáticas: a participação da ciência brasileira no continente gelado*](https://repositorio.ipea.gov.br/handle/11058/12969)
+(2024), página 16 do PDF. Mostra a quantidade de bolsas financiadas pelo Proantar, por
+instituição.
+
+Em barras horizontais, a variável numérica vai no eixo x e os rótulos ficam à direita das
+barras, com `where = "right"`. O `ggplot2` desenha a primeira categoria embaixo; para a
+lista aparecer na ordem dos dados, de cima para baixo, os níveis do fator são invertidos
+com `rev()`. A cor das barras é a segunda da paleta dos Textos para Discussão, como no
+original.
+
+```{r, fig.height = mm(79)}
+bolsas <- data.frame(
+  instituicao = c("Embrapa", "Ulbra", "FMU", "UFRN", "UFPR", "Unisinos", "UFS", "IEAPM",
+                  "Universidade Mackenzie", "Uerj", "Ufes", "UnB", "UFF", "UFMG", "UFV",
+                  "UFRGS", "Inpe", "Furg", "UFRJ", "USP"),
+  valor = c(1, 3, 13, 21, 26, 27, 55, 60, 62, 74, 89, 91, 91, 235, 261, 479, 517, 787,
+            886, 1018)
+)
+bolsas$instituicao <- factor(bolsas$instituicao, levels = rev(bolsas$instituicao))
+
+ggplot(bolsas, aes(valor, instituicao)) +
+  geom_col(fill = ipea_colors("td")[2], width = 0.4) +
+  geom_text_ipea(aes(label = valor), where = "right") +
+  scale_y_ipea_discrete() +
+  scale_x_ipea_continuous(limits = c(0, 1200), breaks = seq(0, 1200, 200), flush = TRUE) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("td", frame = "axes")
 ```
 
+## 6. Barras com valores negativos
 
-## Gráfico 2 
+Gráfico 19 do Texto para Discussão 3050,
+[*Acesso aos direitos estabelecidos pelo Estatuto da Pessoa Idosa: diferenciais por raça/cor*](https://repositorio.ipea.gov.br/handle/11058/16104)
+(2024), página 30 do PDF. Mostra a variação percentual das internações de idosos por
+acidentes de transporte, por Grande Região e por raça/cor.
 
+Quando há valores negativos, as barras não partem da base do gráfico, e `flush = TRUE` não
+se aplica. Os limites do eixo são informados, e `expand = c(0, 0)` faz a moldura terminar
+exatamente neles. A linha do zero é desenhada com `geom_hline()`, na espessura dos eixos
+(0,5 pt), convertida por `ipea_linewidth()`. As duas cores foram escolhidas dentro da
+paleta: a primeira e a quarta.
 
-### Original
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.width=6, fig.height=6}
-knitr::include_graphics(paste0(getwd(),"/prints_original/grafico2.png"))
+```{r, fig.height = mm(85)}
+internacoes <- data.frame(
+  regiao = rep(c("Norte", "Nordeste", "Sudeste", "Sul", "Centro-Oeste"), 2),
+  grupo  = rep(c("Negros", "Não negros"), each = 5),
+  valor  = c(10, 38, 54, 86, 264, -107, -79, 31, -14, 145)
+)
+internacoes$regiao <- factor(internacoes$regiao, levels = unique(internacoes$regiao))
+internacoes$grupo  <- factor(internacoes$grupo, levels = c("Negros", "Não negros"))
+
+ggplot(internacoes, aes(regiao, valor, fill = grupo)) +
+  geom_col(width = 0.57, position = position_dodge(width = 0.57)) +
+  geom_hline(yintercept = 0, colour = ipea_style("td")$ink,
+             linewidth = ipea_linewidth(0.5)) +
+  scale_x_ipea_discrete() +
+  scale_y_ipea_continuous(limits = c(-150, 300), breaks = seq(-150, 300, 50),
+                          expand = c(0, 0)) +
+  scale_fill_manual(values = ipea_colors("td")[c(1, 4)]) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("td")
 ```
 
+## 7. Barras cheias e vazadas
 
-### Padrão Ipea
-```{r eval=FALSE, message=FALSE, warning=FALSE}
-base_graf2$Ano <- as.numeric(as.character(base_graf2$Ano))
-ref <- (subset(base_graf2,substr(Ano,4,4) %in% c('5','0')))
+Gráfico 1 do relatório
+[*Análises situacionais e retrospectivas: agronegócio*](https://repositorio.ipea.gov.br/handle/11058/16808)
+(2025), página 8 do PDF. Compara os saldos comerciais agropecuário e não agropecuário do
+Brasil, de 2000 a 2022.
 
-graf2 <- ggplot(base_graf2, aes(x=Ano, y=Populacao, group = 1))+
-  geom_line(color = '#015f96') +
-  labs(fill = "",
-       title="GRÁFICO 2",
-       subtitle="Taxa de crescimento da população mundial (Em %)",
-       caption = 'Elaboração dos autores.') +
-  theme_ipea(x_breaks = 14, x_text_angle = 90, include_ticks = F,expand_y_limit = T,
-             include_x_text_title = F,include_y_text_title = F) +
-  geom_rug(data = ref, aes(x = Ano+2),inherit.aes = FALSE,
-           outside = TRUE, sides = "b", length = unit(2, "mm"), linewidth = 0.25) +
-  coord_cartesian(clip = "off")
+O original distingue as duas séries pelo preenchimento: uma tem barras cheias, e a outra,
+barras brancas com contorno. Para reproduzi-lo, o contorno (`colour`) recebe a primeira
+cor da paleta nas duas séries, e o preenchimento é branco em uma delas. O contorno tem
+0,37 pt, a espessura identificada no original.
+
+```{r, fig.width = mm(144), fig.height = mm(64)}
+saldos <- ler_dados("saldos_comerciais.csv")
+saldos$saldo <- factor(saldos$saldo,
+                       levels = c("Saldo não agropecuário", "Saldo agropecuário"))
+azul <- ipea_colors("relatorio")[1]
+
+g_saldos <- ggplot(saldos, aes(factor(ano), valor, fill = saldo)) +
+  geom_col(width = 0.6, position = position_dodge(width = 0.6),
+           colour = azul, linewidth = ipea_linewidth(0.37)) +
+  scale_x_ipea_discrete(angle = 90) +
+  scale_y_ipea_continuous(limits = c(-100, 150), breaks = seq(-100, 150, 50),
+                          expand = c(0, 0)) +
+  scale_fill_manual(values = c("white", azul)) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("relatorio")
+g_saldos
 ```
 
+O padrão do Manual Editorial é a barra sem contorno. Por isso, `check_ipea()` registra as
+barras vazadas como nota, isto é, como algo a conferir, e não como aviso.
 
-```{r eval=FALSE, message=FALSE, warning=FALSE, results='hide'}
-png(paste0(getwd(),"/prints_ipeaplot/grafico2.png"),  width=724, height=546)
-print(graf2)
-dev.off()
-
+```{r}
+resultado <- check_ipea(g_saldos)
+resultado$status[resultado$item == "bar_outline"]
 ```
 
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
- knitr::include_graphics(paste0(getwd(),"/prints_ipeaplot/grafico2.png"))
+## 8. Série longa, com uma linha tracejada
 
+Gráfico 1 do Texto para Discussão 3018,
+[*Agronegócio e protecionismo: um comparativo internacional*](https://repositorio.ipea.gov.br/handle/11058/14170)
+(2024), página 13 do PDF. Mostra o índice de termos de troca do Brasil, da Argentina e dos
+Estados Unidos, de 1980 a 2021.
+
+O ano é tratado como categoria (`factor(ano)`), para que cada um tenha a sua marca no
+eixo, e escrito na vertical. Nesse caso, o `ggplot2` precisa saber quais pontos formam cada
+linha, o que se informa em `group`. A terceira série se distingue também pelo traço:
+`"22"` é o tracejado do pacote, com traços e intervalos de duas espessuras de linha.
+
+```{r, fig.height = mm(70)}
+termos <- ler_dados("termos_de_troca.csv")
+termos$pais <- factor(termos$pais, levels = c("Argentina", "Brasil", "Estados Unidos"))
+
+ggplot(termos, aes(factor(ano), indice, colour = pais, linetype = pais, group = pais)) +
+  geom_line_ipea() +
+  scale_x_ipea_discrete(angle = 90) +
+  scale_y_ipea_continuous(limits = c(0, 140), breaks = seq(0, 140, 20), flush = TRUE) +
+  scale_linetype_manual(values = c("solid", "solid", "22")) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("td")
 ```
 
+## 9. Linhas com marcadores
 
-## Gráfico 3
+Gráfico 1 do relatório
+[*Dinâmicas da violência no território brasileiro: Rondônia*](https://repositorio.ipea.gov.br/handle/11058/11985)
+(2024), página 13 do PDF. Compara as taxas de homicídios de Rondônia, do Brasil e da
+Região Norte, de 2009 a 2020.
 
+`geom_point_ipea()` acrescenta o marcador do padrão, um círculo de 2 mm, na cor de cada
+série. Com as duas camadas, a legenda mostra a linha e o marcador juntos.
 
-### Original
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.width=6, fig.height=6}
-knitr::include_graphics(paste0(getwd(),"/prints_original/grafico3.png"))
+```{r, fig.width = mm(144), fig.height = mm(61)}
+homicidios <- data.frame(
+  ano   = rep(2009:2020, 3),
+  local = rep(c("Rondônia", "Brasil", "Região Norte"), each = 12),
+  taxa  = c(35.8, 34.9, 28.5, 33.1, 27.9, 33.0, 33.9, 39.3, 30.7, 27.1, 25.1, 25.4,
+            27.2, 27.8, 27.4, 29.4, 28.6, 29.8, 28.9, 30.3, 31.6, 27.8, 21.6, 23.5,
+            33.8, 38.0, 35.0, 37.2, 35.9, 36.5, 39.8, 44.5, 47.4, 46.0, 37.0, 32.1)
+)
+homicidios$local <- factor(homicidios$local, levels = c("Rondônia", "Brasil", "Região Norte"))
+
+ggplot(homicidios, aes(factor(ano), taxa, colour = local, group = local)) +
+  geom_line_ipea() +
+  geom_point_ipea() +
+  scale_x_ipea_discrete() +
+  scale_y_ipea_continuous(limits = c(0, 50), breaks = seq(0, 50, 5), flush = TRUE) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("relatorio")
 ```
 
+## 10. Linhas com lacunas
 
-### Padrão Ipea
-```{r eval=FALSE, message=FALSE, warning=FALSE}
-temp <- base_graf3 %>% distinct(pos, .keep_all = T)
+Gráfico 4 do Texto para Discussão 2965,
+[*Financiamento do saneamento básico no Brasil: a opção debêntures incentivadas*](https://repositorio.ipea.gov.br/handle/11058/12906)
+(2024), página 24 do PDF. Mostra o prazo médio anual das debêntures incentivadas, em anos,
+por setor de infraestrutura.
 
+Duas das séries não têm valor em todos os anos: a de saneamento começa em 2017, e a de
+telecomunicações começa em 2015 e não tem dado em 2019. Basta registrar a ausência como
+`NA`: a linha é interrompida onde falta o valor, sem ligar os pontos vizinhos. O argumento
+`na.rm = TRUE` apenas dispensa o aviso sobre as linhas removidas. A ordem das cores foi
+ajustada para coincidir com a do original.
 
-graf3 <- ggplot(base_graf3, aes(x= as.character(pos), y=Gasto, fill=Pais,
-                                label = Pais))+
-  geom_bar(width = 0.5, stat = "identity", color= NA) +
-  labs(y="Gastos com defesa",
-       fill = "",
-       title="GRÁFICO 3",
-       subtitle="Gastos com defesa (Em bilhões de dólares)",
-       caption = 'Fonte: Peter G. Peterson Foundation (2013).\nTradução dos autores.') +
-  scale_fill_ipea() +
-  geom_text( position = position_stack(vjust = 0.5), color = 'white') +
-  geom_text(data = temp, aes(y = total ,label = paste0("U$ ",total)), vjust = -.5) +
-  theme_ipea(legend.position="none",
-             include_x_text_title = F) +
-  theme(axis.ticks.x = ggplot2::element_blank(),
-        axis.text.x  = ggplot2::element_blank())
+```{r, fig.height = mm(71)}
+debentures <- data.frame(
+  ano   = rep(2012:2022, 4),
+  setor = rep(c("Energia", "Saneamento", "Telecomunicações", "Transporte"), each = 11),
+  prazo = c(15.25, 10.59, 11.64, 9.07, 8.90, 9.00, 9.57, 13.54, 12.35, 13.42, 11.74,
+            NA, NA, NA, NA, NA, 7.00, 7.00, 8.33, 10.87, 11.09, 8.51,
+            NA, NA, NA, 6.00, 6.00, 5.50, 7.00, NA, 9.00, 7.80, 8.51,
+            8.33, 8.21, 9.90, 7.22, 6.20, 7.00, 9.25, 10.38, 10.20, 11.39, 13.40)
+)
+
+ggplot(debentures, aes(factor(ano), prazo, colour = setor, group = setor)) +
+  geom_line_ipea(na.rm = TRUE) +
+  scale_x_ipea_discrete() +
+  scale_y_ipea_continuous(limits = c(0, 18), breaks = seq(0, 18, 2), flush = TRUE,
+                          labels = label_ipea(accuracy = 0.01)) +
+  scale_colour_manual(values = ipea_colors("td")[c(1, 3, 2, 4)]) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("td")
 ```
 
+## 11. Barras e linha em dois eixos
 
-```{r eval=FALSE, message=FALSE, warning=FALSE, results='hide'}
-png(paste0(getwd(),"/prints_ipeaplot/grafico3.png"),  width=724, height=546)
-print(graf3)
-dev.off()
+Gráfico 5 da Nota Técnica 127 da Diset,
+[*Transferência de tecnologia: o caso do Instituto Pasteur*](https://repositorio.ipea.gov.br/handle/11058/13165)
+(2024), página 14 do PDF. Mostra a receita de *royalties* do Instituto Pasteur, em milhões
+de euros (linha, eixo da esquerda), e a sua participação no orçamento anual (barras, eixo
+da direita).
 
+O `ggplot2` trabalha com uma só escala por eixo; o segundo eixo é uma transformação do
+primeiro. Aqui, o eixo da direita vale metade do da esquerda. As barras são, por isso,
+desenhadas com o dobro do valor (`porcentagem * 2`), e `sec_axis(~ . / 2)` escreve no eixo
+da direita os números originais. Para as barras e a linha entrarem na legenda, cada camada
+recebe um nome dentro de `aes()`. O argumento `order` de `guide_legend()` põe as barras
+antes da linha, como no original, e `ticks = "center"` põe as marcas do eixo sob os anos.
+
+```{r, fig.height = mm(61)}
+pasteur <- data.frame(
+  ano         = 2010:2022,
+  receita     = c(43.9, 43.0, 41.0, 34.4, 44.2, 50.0, 35.8, 30.4, 28.4, 24.4, 48.8, 25.8, 24.2),
+  porcentagem = c(14.8, 15.3, 13.3, 10.8, 13.3, 14.2, 10.0, 11.9, 9.1, 7.7, 12.8, 6.9, 6.6)
+)
+bordo <- ipea_colors("nt")
+
+ggplot(pasteur, aes(factor(ano))) +
+  geom_col(aes(y = porcentagem * 2, fill = "Porcentagem"), width = 0.4) +
+  geom_line_ipea(aes(y = receita, colour = "Valores reais", group = 1)) +
+  geom_point_ipea(aes(y = receita, colour = "Valores reais")) +
+  scale_x_ipea_discrete(ticks = "center") +
+  scale_y_ipea_continuous(
+    limits = c(0, 60), breaks = seq(0, 60, 10), flush = TRUE,
+    labels = label_ipea(accuracy = 0.1),
+    sec.axis = sec_axis(~ . / 2, breaks = seq(0, 30, 5),
+                        labels = label_ipea(accuracy = 0.1),
+                        name = "Em relação ao total do orçamento (%)")
+  ) +
+  scale_fill_manual(values = bordo[1], guide = guide_legend(order = 1)) +
+  scale_colour_manual(values = bordo[3], guide = guide_legend(order = 2)) +
+  labs(x = NULL, y = "1 € milhão") +
+  theme_ipea("nt")
 ```
 
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
- knitr::include_graphics(paste0(getwd(),"/prints_ipeaplot/grafico3.png"))
+## 12. Dispersão com reta de tendência
+
+Gráfico 3 do Texto para Discussão 2988,
+[*Evolução e projeção de longo prazo de contribuintes e beneficiários e implicações para o financiamento da previdência social*](https://repositorio.ipea.gov.br/handle/11058/13614)
+(2024), página 15 do PDF. Relaciona, para cada Unidade da Federação, o PIB *per capita* e
+o percentual de ocupados que contribuem para a previdência.
+
+A reta é ajustada por `geom_smooth()`, do `ggplot2`, com `method = "lm"` e sem a faixa de
+confiança. Como a camada não é do pacote, a espessura de 1 pt é convertida por
+`ipea_linewidth()`. Os pontos usam a terceira cor da paleta, e a reta, a primeira.
+
+```{r, fig.height = mm(67)}
+previdencia <- ler_dados("contribuicao_pib_uf.csv")
+cores <- ipea_colors("td")
+
+ggplot(previdencia, aes(pib_per_capita, contribuicao)) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = cores[1],
+              linewidth = ipea_linewidth(1), linetype = "22") +
+  geom_point_ipea(colour = cores[3]) +
+  scale_x_ipea_continuous(limits = c(0, 100000), breaks = seq(0, 100000, 10000),
+                          flush = TRUE) +
+  scale_y_ipea_continuous(limits = c(30, 90), breaks = seq(30, 90, 10), flush = TRUE) +
+  labs(x = "PIB per capita", y = NULL) +
+  theme_ipea("td", frame = "axes")
 ```
 
+## 13. Pontos com intervalo e linha de referência
 
-## Gráfico 4
+Gráfico 4 da Nota Técnica 114 da Disoc,
+[*Domicílios unipessoais e pobreza no Brasil pós-pandemia*](https://repositorio.ipea.gov.br/handle/11058/16078)
+(2024), página 9 do PDF. Mostra, por Unidade da Federação, a frequência de domicílios
+unipessoais entre adultos com perfil do Cadastro Único, com o intervalo de confiança de
+cada estimativa e a média nacional.
 
+O intervalo é desenhado com `geom_linerange()`, e a média, com `geom_vline()`; a posição
+da média (5,95) foi lida no gráfico original, assim como o vermelho da linha, que não
+faz parte da paleta das Notas Técnicas. As duas camadas são do `ggplot2`, e a
+espessura de 0,75 pt é convertida por `ipea_linewidth()`. A ordem das camadas define o que
+fica por cima: a linha da média vem primeiro, e os pontos, por último. Como os valores
+estão no eixo horizontal, a grade passa a ser vertical (`grid = "vertical"`).
 
-### Original
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.width=6, fig.height=6}
-knitr::include_graphics(paste0(getwd(),"/prints_original/grafico4.png"))
-```
+```{r, fig.height = mm(85)}
+domicilios <- ler_dados("domicilios_unipessoais.csv")
+domicilios$uf <- factor(domicilios$uf, levels = rev(domicilios$uf))
+bordo <- ipea_colors("nt")[1]
 
-
-### Padrão Ipea
-```{r eval=FALSE, message=FALSE}
-graf4 <- ggplot(base_graf4, aes(x=Ano)) +
-  geom_ribbon(aes(ymin=0, ymax=Exabytes), fill = "#015f96")+
-  labs(fill = "",
-       title="GRÁFICO 4",
-       subtitle="Evolução do volume de informação digital até 2020",
-       caption = 'Fonte: IDC’s Digital Universe Study (Gantz e Reinsel, 2012).') +
-  theme_ipea(legend.position="none",expand_x_limit = F,
-             x_breaks = 10, y_breaks = 4,
-             include_x_text_title = F,include_y_text_title = F)
-```
-
-
-```{r eval=FALSE, message=FALSE, warning=FALSE, results='hide'}
-png(paste0(getwd(),"/prints_ipeaplot/grafico4.png"),  width=724, height=546)
-print(graf4)
-dev.off()
-
-
-```
-
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
- knitr::include_graphics(paste0(getwd(),"/prints_ipeaplot/grafico4.png"))
-```
-
-
-## Gráfico 5
-
-
-### Original
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.width=6, fig.height=6}
-knitr::include_graphics(paste0(getwd(),"/prints_original/grafico5.png"))
-```
-
-
-### Padrão Ipea
-```{r eval=FALSE, message=FALSE, warning=FALSE}
-graf5 <- ggplot(base_graf5, aes(Ano, value, group=variable, color=variable))+
-  geom_line(linewidth=1)+
-  geom_point(aes(shape=variable, fill = variable),
-             size=3, stroke=1.5, show.legend = F)+
-  labs(color = "",
-       title="GRÁFICO 5",
-       subtitle="Crescimento anual do PIB da União Europeia (2004-2013) (Em %)",
-       caption = 'Fonte: World Bank (2014).\nTradução dos autores.\nObs.: Os dados foram coletados no sítio do Banco Mundial.\nDisponível em: <http://goo.gl/IvtZ1a>. Acesso em: 26 set. 2014.') +
-  theme_ipea(x_breaks = 10, y_breaks = 10, legend.position = 'bottom',
-             expand_y_limit = T,expand_x_limit = F,
-             include_x_text_title = F,include_y_text_title = F) +
-  scale_color_ipea(palette_direction = -1, ) +
-  scale_shape_manual(values = c(19, 21)) +
-  scale_fill_manual(values = c(NA,"white"))
-```
-
-
-```{r eval=FALSE, message=FALSE, warning=FALSE, results='hide'}
-png(paste0(getwd(),"/prints_ipeaplot/grafico5.png"),  width=724, height=546)
-print(graf5)
-dev.off()
-
-```
-
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
- knitr::include_graphics(paste0(getwd(),"/prints_ipeaplot/grafico5.png"))
-```
-
-
-## Gráfico 6
-
-
-### Original
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.width=6, fig.height=6}
-knitr::include_graphics(paste0(getwd(),"/prints_original/grafico6.png"))
-```
-
-
-### Padrão Ipea
-```{r eval=FALSE, message=FALSE, warning=FALSE}
-base_graf6$pais<- factor(base_graf6$pais, levels=rev(sort(base_graf6$pais)))
-graf6 <- ggplot(data=base_graf6, aes(x=pais, y=petroleo)) +
-  geom_bar(stat="identity", fill = '#015f96') +
-  coord_flip() +
-  labs(fill = "",
-       title="GRÁFICO 6",
-       subtitle="Importações de energia em termos do consumo total\nde energia dos países da União Europeia",
-       caption = 'Fonte: Eurostat (2014).\nTradução dos autores.') +
-  theme_ipea(legend.position = 'none', expand_x_limit = F,
-             include_x_text_title = F,include_y_text_title = F)
-```
-
-
-```{r eval=FALSE, message=FALSE, warning=FALSE, results='hide'}
-png(paste0(getwd(),"/prints_ipeaplot/grafico6.png"),  width=724, height=546)
-print(graf6)
-dev.off()
-
-
-```
-
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
- knitr::include_graphics(paste0(getwd(),"/prints_ipeaplot/grafico6.png"))
-```
-
-
-## Gráfico 7
-
-
-### Original
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.width=6, fig.height=6}
-knitr::include_graphics(paste0(getwd(),"/prints_original/grafico7.png"))
-```
-
-
-### Padrão Ipea
-```{r eval=FALSE, message=FALSE, warning=FALSE}
-base_graf7<- melt(base_graf7, id=c("pais"))
-
-graf7 <- ggplot(data=base_graf7, aes(x=pais, y=value, group=variable, fill=variable)) +
-  geom_bar(position='dodge',stat="identity") +
-  coord_flip()+
-  labs(fill = "",
-       title="GRÁFICO 7",
-       subtitle="Mudanças nos níveis de desigualdade do BRICS, calculadas pelo coeficiente\nGini, entre o início da década de 1990 e o final da década de 2000",
-       caption = '') +
-  theme_ipea(legend.position = 'bottom',
-             include_x_text_title = F,include_y_text_title = F) +
-  scale_fill_ipea()
-```
-
-
-```{r eval=FALSE, message=FALSE, warning=FALSE, results='hide'}
-png(paste0(getwd(),"/prints_ipeaplot/grafico7.png"),  width=724, height=546)
-print(graf7)
-dev.off()
-
-```
-
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
- knitr::include_graphics(paste0(getwd(),"/prints_ipeaplot/grafico7.png"))
-```
-
-
-## Gráfico 8
-
-
-### Original
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.width=6, fig.height=6}
-knitr::include_graphics(paste0(getwd(),"/prints_original/grafico8.png"))
-```
-
-
-### Padrão Ipea
-```{r eval=FALSE, message=FALSE, warning=FALSE}
-######## GRAFICO 8
-base_graf8_aux <- base_graf8[,c(1,4)]
-base_graf8_aux$n <- 1:nrow(base_graf8_aux)
-base_graf8_new <- base_graf8[,-4]
-base_graf8_new<- melt(base_graf8_new, id=c("pais"))
-
-base_graf8_new <- base_graf8_new %>%
-  group_by(variable) %>%
-  mutate(n = 1:n())
-
-graf8 <-
-ggplot() +
-  geom_bar(data=base_graf8_new, aes(x = reorder(pais, n), y=value,
-                                    group=variable, fill=variable),
-           stat="identity", width = 0.5) +
-  labs(fill = "",
-       title="GRÁFICO 8",
-       subtitle="Crescimento médio real do PIB em PPC (2011-2050) (Em %)",
-       caption = 'Fonte: PwC (2014).\nTradução dos autores') +
-  geom_line(data=base_graf8_aux, aes(x = reorder(pais, n) ,y=`crescimento do PIB (ppc)_perct`, group = 1),
-            color = 'gray') +
-  scale_fill_ipea() +
-  theme_ipea(legend.position = 'bottom', x_text_angle = 90) +
-  coord_cartesian(clip = "off")
-```
-
-
-```{r eval=FALSE, message=FALSE, warning=FALSE, results='hide'}
-png(paste0(getwd(),"/prints_ipeaplot/grafico8.png"),  width=724, height=546)
-print(graf8)
-dev.off()
-
-```
-
-
-```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
- knitr::include_graphics(paste0(getwd(),"/prints_ipeaplot/grafico8.png"))
+ggplot(domicilios, aes(valor, uf)) +
+  geom_vline(xintercept = 5.95, colour = "#C1272D", linewidth = ipea_linewidth(0.75)) +
+  geom_linerange(aes(xmin = minimo, xmax = maximo), colour = bordo,
+                 linewidth = ipea_linewidth(0.75)) +
+  geom_point_ipea(colour = bordo) +
+  scale_x_ipea_continuous(limits = c(-0.5, 10.5), breaks = seq(0, 10, 2),
+                          expand = c(0, 0)) +
+  labs(x = "Domicílios unipessoais (%)", y = "UF") +
+  theme_ipea("nt", grid = "vertical")
 ```

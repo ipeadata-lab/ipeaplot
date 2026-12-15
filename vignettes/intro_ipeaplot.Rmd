@@ -1,259 +1,429 @@
 ---
 title: "Introdução ao ipeaplot"
-date: "`r Sys.Date()`"
-output:
-  html_document:
-    self_contained: true
-    mode: selfcontained
-urlcolor: blue
+output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Introdução ao ipeaplot} 
+  %\VignetteIndexEntry{Introdução ao ipeaplot}
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}\n
+  %\VignetteEncoding{UTF-8}
 ---
-
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  eval = identical(tolower(Sys.getenv("NOT_CRAN")), "true"),
+  dev = "ragg_png",
+  dpi = 150,
+  fig.width = 164 / 25.4,   # largura de Texto para Discussão e Nota Técnica
+  fig.height = 70 / 25.4,
   out.width = "100%"
 )
-
-# Function that aligns color palettes
-pal <- function(col, border = "light gray") {
-  n <- length(col)
-  plot(0, 0, type="n", xlim = c(0, 1), ylim = c(0, 1), axes = FALSE,
-       xlab = "", ylab = "")
-  rect(0:(n-1)/n, 0, 1:n/n, 1, col = col, border = border)
-}
+tem_marquee <- requireNamespace("marquee", quietly = TRUE)
 ```
 
-O **ipeaplot** é um pacote em R desenvolvido para facilitar a padronização de gráficos e figuras seguindo a política editorial do Instituto de Pesquisa Econômica Aplicada (Ipea). O pacote traz algumas funções que facilitam o ajuste de formatação e de cores de gráficos criados com o pacote `ggplot2`, garantindo a conformidade com as diretrizes editoriais das publicações do Ipea. 
+## 1. Introdução
 
+Os gráficos das publicações do Instituto de Pesquisa Econômica Aplicada (Ipea) seguem um
+padrão definido pelo Editorial da Casa: tamanho do texto, espessura das linhas, paleta de
+cada série, formato dos números. Quando o gráfico chega ao Editorial fora desse padrão, e
+em arquivo que não pode ser editado, a publicação sai com a nota "Ilustração reproduzida
+conforme o original". Em levantamento feito nos livros, relatórios, Textos para Discussão e
+Notas Técnicas publicados entre 2024 e 2026, 619 ilustrações traziam essa nota.
 
-# Instalação
+O ipeaplot foi criado para que o técnico entregue o gráfico já no padrão, a partir do
+`ggplot2`. As regras do pacote vêm de duas fontes: o
+[Manual Editorial do Ipea](https://www.ipea.gov.br/manualeditorial/padroes/padroes-grafico-visuais/ilustracoes-pi.html)
+e as variações identificadas em 2.830 gráficos do mesmo levantamento, consideradas nos
+pontos em que o manual não entra em detalhe (as paletas de cada série, por exemplo).
 
-Você pode instalar a versão em desenvolvimento do **ipeaplot** direto do Github:
+Esta vinheta tem como objetivo apresentar o uso do pacote. Inicialmente, um gráfico
+simples é levado ao padrão. Em seguida, são descritos os estilos editoriais e reproduzidos
+três gráficos publicados pelo Instituto em 2024. Por fim, tratam-se a verificação do
+gráfico, a gravação do arquivo e os recursos opcionais (título na imagem, idioma e fonte).
 
-```{r eval=FALSE, message=FALSE, warning=FALSE}
-# Development version
-utils::remove.packages('ipeaplot')
-remotes::install_github("ipeadata-lab/ipeaplot")
-```
-
-# Visão geral do pacote.
-
-O pacote **ipeaplot** foi desenhado para ser usado em conjunto com o pacote [ggplot2](https://ggplot2.tidyverse.org/), a biblioteca mais popular de visualização de dados em R. Atualmente, o **ipeaplot** inclui quatro funções principais para ajudar você a alterar o estilo de suas figuras de forma a seguir as diretrizes editoriais do Ipea:
-
-1. `theme_ipea()` - formatação de elementos estilísticos da figura (eixos, fontes, linhas, grid, etc.);
-2. `scale_color_ipea()` e `scale_fill_ipea()`- selecionam paleta de cores dentro de um conjunto de opções utilizadas pelo Ipea;
-3. `save_ipeaplot()` - função unificada para salvar objetos ggplot em múltiplos formatos (`.eps`, `.pdf`, `.png`, `.jpg`), oferecendo flexibilidade e controle avançado sobre a exportação de figuras.
-
-# Fontes
-
-Por limitações de licenciamento, o **ipeaplot** utiliza, em títulos e rótulos das figuras, a fonte sem serifa padrão do sistema operacional do usuário e não a tipografia recomendada pelo Editorial do Ipea (*Frutiger*). Se as figuras forem salvas em formatos "editáveis" (pdf ou eps, usando a função `save_ipeaplot()`), a equipe editorial poderá alterar a fonte no momento da edição de uma publicação.
-
-# Demonstração do pacote
-
-Primeiro, vamos carregar as bibliotecas e uma amostra de dados que usaremos para demonstrar o **ipeaplot**. Nos exemplos a seguir, vamos utilizar os dados `mtcars` do R.
-
-```{r eval=TRUE, message=FALSE, warning=FALSE, results='hide'}
-# Load packages
-library(ipeaplot)
+```{r}
 library(ggplot2)
-library(dplyr)
-library(abjData)
-library(patchwork)
-
-# Load mtcars dataset
-data(mtcars)
+library(ipeaplot)
 ```
 
-No painel abaixo, à direita, temos a representação de um gráfico no formato padrão do *ggplot2*. Já à esquerda, destacamos o resultado obtido após a aplicação de linhas de código com as funções theme_ipea() e scale_color_ipea(). Essas funções incorporam à figura diretrizes visuais fundamentais das publicações do Ipea, proporcionando uma apresentação alinhada aos padrões estilístico estabelecidos pelo instituto. Nas próximas seções, vamos explorar como usar as funções do **ipeaplot** editar as figuras seguindo essas diretrizes.
+O pacote exige a versão 4.0.0 do `ggplot2`, ou mais recente.
 
-```{r, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
-fig_raw <- ggplot() +
-              geom_point(data = mtcars, aes(x = hp , y = mpg, color = cyl)) +
-              labs(y='Consumo de Combustível (milhas por galão)',
-                   x ='Potência (Número de cavalos)',
-                   color='Cilindradas')
+## 2. Primeiro gráfico
 
-fig_base <- fig_raw +
-              scale_color_ipea() +
-              theme_ipea()
+O ponto de partida é um gráfico de barras com os padrões do `ggplot2`: fundo cinza, texto
+de 8,8 pontos, números sem separador de milhar.
 
-fig_base
+```{r}
+uf <- data.frame(
+  uf    = c("Acre", "Bahia", "Ceará", "Goiás", "Pará", "Piauí"),
+  valor = c(12512, 33140, 21730, 18210, 27950, 9400)
+)
 
+p <- ggplot(uf, aes(uf, valor)) +
+  geom_col()
+p
 ```
 
-## Paleta de cores
+Para levá-lo ao padrão, bastam três acréscimos: uma escala para cada eixo e o tema.
 
-Existem duas funções básicas para selecionar a paleta de cores da figura: `scale_color_ipea()` e `scale_fill_ipea()`. O funcionamento de ambas funções seguem a mesma lógica e parâmetros.
-
-O parâmetro `palette` permite escolher uma paleta de cores entre as opções de paletas utilizadas pelo Editorial do Ipea. O padrão da função é a paleta `"Blue"`, mas o parâmetro pode receber diversas outras opções. Isso inclui tanto paletas com cores sequenciais (`"Blue", "Green", "Orange", "Pink", "NT", "TD"`), quanto paletes com cores divergentes (`"Red-Blue", "Orange-Blue"`).
-
-As paletas `"NT"` e `"TD"` são baseadas nas cores de capa, título de seção e gráficos de duas séries editoriais do Ipea (Nota Técnica e Texto para Discussão, respectivamente). Quando usadas com uma variável discreta, `scale_color_ipea()` e `scale_fill_ipea()` alternam automaticamente para as variantes qualitativas `"NT-Categorical"` e `"TD-Categorical"`, sem que seja necessário informar esse sufixo.
-
-**Cores sequenciais:**
-```{r eval=TRUE, echo=FALSE, fig.dim = c(5, 4),fig.align = "center", out.width = "50%"}
-# Salvar as configurações originais
-old.par <- par(no.readonly = TRUE)
-
-# Modificar as configurações conforme necessário
-par(mfrow = c(5, 1), mar = c(1, 0, 2, 0))
-pal(ipea_pal(palette = "Blue")(9)); mtext("Blue")
-pal(ipea_pal(palette = "Green")(9)); mtext("Green")
-pal(ipea_pal(palette = "Orange")(9)); mtext("Orange")
-pal(ipea_pal(palette = "NT")(9)); mtext("NT")
-pal(ipea_pal(palette = "TD")(9)); mtext("TD")
-
-# Restaurar as configurações originais
-par(old.par)
-```
-
-**Cores divergentes:**
-```{r eval=TRUE, echo=FALSE, fig.dim = c(5, 4),fig.align = "center", out.width = "50%"}
-# Salvar as configurações originais
-old.par <- par(no.readonly = TRUE)
-
-# Modificar as configurações conforme necessário
-par(mfrow = c(4, 1), mar = c(1, 0, 2, 0))
-pal(ipea_pal(palette = "Red-Blue")(9)); mtext("Red-Blue")
-pal(ipea_pal(palette = "Orange-Blue")(9)); mtext("Orange-Blue")
-pal(ipea_pal(palette = "Green-Blue")(9)); mtext("Green-Blue")
-
-# Restaurar as configurações originais
-par(old.par)
-```
-
-
-Para usar as paletas de cores, basta adicionar uma das funções na construção da sua figura com `ggplot2`:
-
-```{r, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
-# paleta sequencial verde
-fig_base + scale_color_ipea(palette = "Green")
-```
-
-```{r, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
-# paleta divergente de laranja a azul
-fig_base + scale_color_ipea(palette = "Orange-Blue")
-```
-
-Além de selecionar a paleta de cores, as funções `scale_color_ipea()` e `scale_fill_ipea()` trazem ainda outros parâmetros que permitem escolher o separador de casa decimal (ponto ou vírgula), ajustar o tamanho da barra de legenda etc. A lista completa de parâmetros está disponível na documentação da função `?scale_color_ipea()`.
-
-
-## Ajustando o `theme` das figuras
-
-A função `theme_ipea()` aplica às figuras o padrão visual de gráficos utilizados pelo Ipea em suas publicações. Ainda, a função traz uma maneira conveniente de ajustar diversas características das figuras, como por exemplo os eixos, posição da legenda, escalas dos eixos etc.
-
-Para ilustrar essa função, vamos utilizar alguns dados do Atlas do Desenvolvimento Humano organizados em um projeto de parceria entre Ipea, FJP e PNUD). Para carregar os dados, basta rodar:
-
-```{r eval=TRUE}
-df <- abjData::pnud_muni
-```
-
-Essa base de dados traz para cada municipio uma série de indicadores socioeconômicos para diferentes anos. Neste exemplo abaixo, nós primeiro calculamos qual a proporção de domicílios que possuia coleta de esgoto em cada região do país a cada anos, e em seguida geramos o gráfico:
-
-```{r, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
-# cria variavel identificando a regiao de cada municipio
-df <- df |> 
-      mutate(regiao = substring(uf, 1, 1),
-             regiao = case_when(regiao == 1 ~ 'Norte',
-                                regiao == 2 ~ 'Nordeste',
-                                regiao == 3 ~ 'Sudeste',
-                                regiao == 4 ~ 'Sul',
-                                regiao == 5 ~ 'Centro Oeste'))
-
-# calcula media de colega de esgoto por ano e regiao
-df_fig1 <- df |>
-           mutate(regiao = substring(uf, 1, 1)) |>
-           group_by(ano, regiao) |>
-           summarise( t_lixo = weighted.mean(x=t_lixo, w = pop)) |>
-           collect()
-
-# plot
-ggplot() +
-  geom_line(data = df_fig1, aes(x=ano, y=t_lixo, color= regiao)) +
-  scale_color_ipea(palette = 'Orange') +
-  labs(title = 'Proporção da população com coleta de lixo', color='Região') +
-  ylab('Proporção em %') +
-  xlab('Ano') +
+```{r}
+p_ipea <- p +
+  scale_x_ipea_discrete() +
+  scale_y_ipea_continuous(flush = TRUE) +
+  labs(x = NULL, y = NULL) +
   theme_ipea()
-
+p_ipea
 ```
 
-Os mesmos dados também poderiam ser visualizados com um gráfico de colunas:
+A função `theme_ipea()` responde pela aparência geral: texto de 7 pontos, eixos e moldura
+de 0,5 ponto, grade horizontal em cinza, fundo branco e barras na primeira cor da paleta.
+A escala `scale_y_ipea_continuous()` escreve os números com ponto de milhar e vírgula
+decimal e, com `flush = TRUE`, encosta as barras no eixo. A escala
+`scale_x_ipea_discrete()`, por sua vez, desloca as hastes para o intervalo entre as
+categorias, como o Manual Editorial pede nos gráficos de barras.
 
-```{r, message=FALSE, warning=FALSE, fig.align="center", out.width = "100%"}
-ggplot() + 
-  geom_col(data = df_fig1, aes(x=ano, y=t_lixo, fill= factor(ano))) +
-  scale_fill_ipea(palette = 'Green') +
-  labs(title = 'Proporção da população com coleta de lixo', fill='Ano') +
-  ylab('Proporção em %') +
-  xlab('Ano') +
-  facet_wrap(. ~ regiao) +
-  theme_ipea(x_breaks = 3)
+O tema não acrescenta escalas nem altera as camadas do gráfico. Pode, dessa forma, entrar
+em qualquer ponto do código, antes ou depois das demais funções.
 
+## 3. Estilos editoriais
+
+Cada série de publicações do Instituto tem a sua paleta e a sua largura de figura. O
+pacote reúne essas características no que chama de estilo. São cinco: quatro
+correspondem a tipos de publicação e um, o padrão, traz apenas o que é comum a todos.
+
+| Estilo | Publicação | Largura da figura |
+|---|---|---|
+| `"ipea"` (padrão) | genérico | 164 mm |
+| `"td"` | Texto para Discussão | 164 mm |
+| `"nt"` | Nota Técnica | 164 mm |
+| `"livro"` | livros | 124 mm |
+| `"relatorio"` | relatórios | 144 mm |
+
+As cores de cada estilo, na ordem em que aparecem nas legendas das publicações, são
+obtidas com `ipea_colors()`:
+
+```{r}
+ipea_colors("td")
+ipea_colors("nt")
+ipea_colors("livro")
 ```
 
-## Salvando figura
+O estilo é informado em `theme_ipea()`, que leva a paleta consigo. Ou seja, quando a cor
+está associada a uma variável, não é preciso acrescentar uma escala de cor ao gráfico. O
+exemplo a seguir, com valores fictícios, usa o estilo da Nota Técnica.
 
-Finalmente, o pacote **ipeaplot** traz a função `save_ipeaplot()` para facilitar a exportação da figura para múltiplos formatos de arquivo, incluindo formatos vetoriais de alta resolução como `.eps` e `.pdf`, além de formatos raster como `.png` e `.jpg`.
+```{r}
+serie <- data.frame(
+  ano    = rep(2015:2023, 2),
+  regiao = rep(c("Norte", "Sudeste"), each = 9),
+  valor  = c(12.2, 13.2, 13.3, 15.5, 16.6, 16.7, 17.9, 19.4, 20.7,
+             30.2, 32.1, 33.0, 32.9, 31.4, 32.9, 33.4, 33.9, 35.2)
+)
 
-A função `save_ipeaplot()` oferece uma interface unificada e flexível para salvar gráficos, permitindo especificar múltiplos formatos simultaneamente, controlar dimensões, qualidade, e diversas outras opções avançadas.
-
-### Uso básico
-
-Para usar a função, basta passar o objeto ggplot da figura que deseja salvar, o nome base do arquivo `file.name` (sem extensão) e opcionalmente especificar os formatos desejados:
-
-```{r, eval=FALSE, echo=TRUE}
-# Salvar apenas em EPS (formato padrão)
-save_ipeaplot(fig_base, file.name = "figura_exemplo")
-
-# Salvar em múltiplos formatos
-save_ipeaplot(fig_base, 
-              file.name = "figura_exemplo",
-              format = c("eps", "pdf", "png"))
+ggplot(serie, aes(ano, valor, colour = regiao)) +
+  geom_line_ipea() +
+  geom_point_ipea() +
+  scale_x_ipea_continuous(breaks = 2015:2023) +
+  scale_y_ipea_continuous() +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("nt")
 ```
 
-### Parâmetros principais
+As funções `geom_line_ipea()` e `geom_point_ipea()` são a linha e o ponto do pacote:
+linha de 1,5 ponto, marcador circular de 2 mm e, na legenda, amostra de 4 mm de largura.
+Quando não há variável associada à cor, as duas saem na primeira cor do estilo (as
+funções `geom_line()` e `geom_point()`, nesse caso, sairiam em preto).
 
-A função `save_ipeaplot()` oferece diversos parâmetros para controle fino da exportação:
+## 4. Três gráficos publicados
 
-- **`format`**: Vetor com formatos desejados (`"eps"`, `"pdf"`, `"png"`, `"jpg"`)
-- **`width`** e **`height`**: Dimensões da figura (padrão: 6.30 × 3.94 polegadas)
-- **`units`**: Unidades das dimensões (`"in"`, `"mm"`, `"cm"`, `"px"`)
-- **`dpi`**: Resolução para formatos raster (padrão: 300)
-- **`background`**: Cor de fundo (use `NA` para PNG transparente)
-- **`quality`**: Qualidade para JPEG (0-100, padrão: 95)
-- **`path`**: Diretório de saída (padrão: diretório atual)
+Para mostrar o pacote em situações reais, reproduzem-se nesta seção três gráficos
+publicados pelo Ipea em 2024, um de cada estilo. Os dados foram copiados dos rótulos dos
+gráficos originais.
 
-### Exemplos avançados
+### 4.1 Texto para Discussão
 
-```{r, eval=FALSE, echo=TRUE}
-# Exemplo com configurações personalizadas
-save_ipeaplot(fig_base,
-              file.name = "figura_personalizada",
-              format = c("eps", "png"),
-              width = 8, height = 5,
-              units = "in",
-              dpi = 600,
-              background = "white",
-              path = "figuras/")
+O gráfico 12 do Texto para Discussão 2974, *Ipea em cinco tempos*, mostra a remuneração
+prevista nos editais dos concursos do Instituto, em R$ 1 mil. O original traz ainda uma
+seta de tendência, que não foi reproduzida.
 
-# Salvar com data no nome do arquivo
-save_ipeaplot(fig_base,
-              file.name = "figura_com_data",
-              format = "pdf",
-              include_date = TRUE)
+```{r}
+concurso <- data.frame(
+  ano   = c("1995", "1996", "1997", "2004", "2008", "2024"),
+  valor = c(10.16, 13.76, 14.66, 14.76, 25.47, 20.98)
+)
 
-# Evitar sobrescrever arquivos existentes
-save_ipeaplot(fig_base,
-              file.name = "figura_segura",
-              format = "png",
-              overwrite = FALSE)
+g_td <- ggplot(concurso, aes(ano, valor)) +
+  geom_col() +
+  geom_text_ipea(aes(label = valor), accuracy = 0.01) +
+  scale_x_ipea_discrete() +
+  scale_y_ipea_continuous(
+    flush = TRUE, limits = c(0, 30), breaks = seq(0, 30, 5),
+    labels = label_ipea(accuracy = 0.01)
+  ) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("td")
+g_td
 ```
 
-A função automaticamente cria o diretório de saída se necessário e oferece opções avançadas como uso de Cairo para melhor qualidade vetorial e ragg para renderização raster otimizada.
+Os valores sobre as barras são escritos por `geom_text_ipea()`, em 6 pontos e já no
+formato numérico do Instituto. Os rótulos de dados são um recurso frequente nas
+publicações, tanto nos gráficos de barras quanto nos de linhas. O argumento `accuracy`
+fixa o número de casas decimais.
+
+### 4.2 Nota Técnica
+
+O gráfico 4 da Nota Técnica 127 da Diset, *Transferência de tecnologia: o caso do
+Instituto Pasteur*, compara os depósitos de patentes com trâmite prioritário e as
+declarações de invenção, de 2010 a 2022. A série de declarações não tem valor em 2011, o
+que interrompe a linha nesse ponto.
+
+```{r, fig.height = 75 / 25.4}
+pasteur <- data.frame(
+  ano   = rep(2010:2022, 2),
+  serie = rep(c("Depósito de patentes (trâmite prioritário)", "Declaração de invenção"),
+              each = 13),
+  valor = c(55, 54, 48, 51, 64, 61, 71, 61, 57, 50, 73, 45, 45,
+            12, NA, 19, 29, 30, 30, 32, 21, 19, 14, 42, 20, 25)
+)
+# ordem da legenda igual à do original
+pasteur$serie <- factor(pasteur$serie, levels = unique(pasteur$serie))
+
+g_nt <- ggplot(pasteur, aes(ano, valor, colour = serie)) +
+  geom_line_ipea(na.rm = TRUE) +
+  geom_point_ipea(na.rm = TRUE) +
+  geom_text_ipea(aes(label = valor), colour = "#231F20", vjust = -1, na.rm = TRUE) +
+  scale_x_ipea_continuous(breaks = 2010:2022) +
+  scale_y_ipea_continuous(limits = c(0, 80), breaks = seq(0, 80, 10), flush = TRUE) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("nt")
+g_nt
+```
+
+### 4.3 Livro
+
+O gráfico 1 do *Relatório Cobradi 2021* apresenta a participação das agências de fomento
+brasileiras nas citações em publicações, em %. As barras do original usam o verde da
+paleta de livros, a quinta cor do estilo, aqui escolhida com `ipea_colors()`.
+
+```{r, fig.width = 124 / 25.4, fig.height = 75 / 25.4, out.width = "76%"}
+agencias <- data.frame(
+  agencia = c("CNPq", "Capes", "Fapesp", "Fapemig", "FAPERJ", "FAPDF", "FAPERGS",
+              "Finep", "Facepe", "Fundação Araucária"),
+  valor   = c(36.79, 33.21, 15.54, 4.12, 4.03, 2.41, 1.41, 1.12, 0.72, 0.66)
+)
+# a primeira categoria fica embaixo, como no original
+agencias$agencia <- factor(agencias$agencia, levels = agencias$agencia)
+
+g_livro <- ggplot(agencias, aes(valor, agencia)) +
+  geom_col(fill = ipea_colors("livro")[5], width = 0.5) +
+  geom_text_ipea(aes(label = valor), where = "right", accuracy = 0.01) +
+  scale_y_ipea_discrete() +
+  scale_x_ipea_continuous(
+    flush = TRUE, limits = c(0, 40), breaks = seq(0, 40, 5),
+    labels = label_ipea(accuracy = 0.01)
+  ) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea("livro", grid = "vertical")
+g_livro
+```
+
+Nas barras horizontais, dois argumentos mudam em relação aos exemplos anteriores. A grade
+passa a ser vertical (`grid = "vertical"`), sentido em que ajuda a ler os valores, e o
+rótulo vai para a direita da barra (`where = "right"`).
+
+## 5. Barra em destaque
+
+Em parte dos gráficos de barras das publicações, uma das barras tem cor diferente das
+demais, para chamar a atenção sobre uma categoria. A escala `scale_fill_ipea_highlight()` faz isso:
+pinta as categorias indicadas com a cor de destaque do estilo e as outras com a primeira
+cor da paleta. Os valores do exemplo são fictícios.
+
+```{r}
+paises <- data.frame(
+  pais  = c("Uruguai", "Chile", "Brasil", "México", "Colômbia", "Peru"),
+  valor = c(35.0, 31.2, 24.5, 22.3, 20.9, 18.1)
+)
+paises$pais <- factor(paises$pais, levels = paises$pais)
+
+ggplot(paises, aes(pais, valor, fill = pais)) +
+  geom_col() +
+  geom_text_ipea(aes(label = valor), accuracy = 0.1) +
+  scale_fill_ipea_highlight("Brasil") +
+  scale_x_ipea_discrete() +
+  scale_y_ipea_continuous(flush = TRUE) +
+  labs(x = NULL, y = NULL) +
+  theme_ipea()
+```
+
+O destaque aparece nas publicações, mas não se identificou um padrão para a sua cor. A cor
+de destaque de cada estilo é, portanto, uma escolha do pacote, feita dentro da paleta da
+série, e pode ser trocada no argumento `colour`.
+
+## 6. Verificação
+
+Com o gráfico pronto, `check_ipea()` lista o que nele foge do padrão e indica a função que
+corrige cada item. Aplicada ao gráfico da seção 2, ainda com os padrões do `ggplot2`, a
+função aponta nove problemas.
+
+```{r}
+check_ipea(p)
+```
+
+Na versão ajustada, os avisos desaparecem.
+
+```{r}
+check_ipea(p_ipea)
+```
+
+O resultado distingue dois casos. O aviso (*warning*) indica algo que contraria um padrão
+identificado nas publicações ou o Manual Editorial. A nota (*note*) indica algo que merece ser conferido, mas
+pode estar correto. É o caso da fonte: as publicações usam a Frutiger, que é paga e não
+vem instalada nos computadores, de modo que a nota aparece para quase todos os usuários.
+
+A função devolve um data frame, com as colunas `item`, `status` e `message`. As mensagens
+estão em inglês, como as demais mensagens do pacote.
+
+## 7. Gravação do arquivo
+
+O Editorial do Ipea pede os gráficos em Excel ou em arquivo vetorial editável (EPS, AI ou
+SVG), com o texto mantido como texto. Imagens em PNG, JPG ou TIFF não são recomendadas, e
+o PDF só é aceito depois de avaliação técnica. Por isso, `save_ipea()` grava em SVG, a
+menos que outro formato seja pedido.
+
+```{r, eval = FALSE}
+save_ipea("grafico_td.svg", g_td, style = "td")
+save_ipea("grafico_livro.svg", g_livro, style = "livro", height = 75)
+```
+
+As medidas são dadas em milímetros. A largura é a do estilo; a altura, quando não é
+informada, segue a tabela abaixo.
+
+| Estilo | Largura | Altura |
+|---|---|---|
+| `"ipea"`, `"td"` | 164 mm | 70 mm |
+| `"nt"` | 164 mm | 65 mm |
+| `"livro"` | 124 mm | 60 mm |
+| `"relatorio"` | 144 mm | 70 mm |
+
+O formato também pode vir da extensão do nome do arquivo (`.eps`, `.pdf`, `.png`, `.jpg`
+ou `.tiff`). O título, a fonte dos dados e as notas, no entanto, não entram na imagem
+enviada ao Editorial: vão no texto do documento.
+
+## 8. Título e rodapé na imagem
+
+Há situações em que a figura circula sozinha (uma apresentação, uma página na internet,
+uma rede social) e precisa levar consigo o título e a fonte. Para isso, `labs_ipea()`
+escreve o bloco de título e o rodapé na estrutura das publicações: numeração, título em
+negrito e unidade de medida, no alto; fonte, elaboração, notas e observações, embaixo. A
+função depende do pacote `marquee`, que precisa estar instalado.
+
+```{r, eval = tem_marquee, fig.height = 95 / 25.4}
+g_td +
+  labs_ipea(
+    number = 12,
+    title = "Remuneração prevista no edital do concurso",
+    unit = "Em R$ 1 mil",
+    source = "Fontes: Brasil (1995; 1996; 1997; 2004a; 2004b), Ipea (2009) e Rais/MTE (diversos anos)",
+    obs = "Todos os valores de remuneração estão em reais de agosto de 2023",
+    x = NULL, y = NULL,
+    style = "td"
+  )
+```
+
+Nos arquivos vetoriais, o bloco de título é gravado como desenho, e não como texto
+editável. O rodapé e os textos do gráfico continuam editáveis.
+
+## 9. Idioma
+
+Para textos em inglês ou em espanhol, `ipea_lang()` define o idioma da sessão. A mudança
+alcança o formato dos números e as palavras fixas de `labs_ipea()`.
+
+| Idioma | Números | Numeração | Rodapé |
+|---|---|---|---|
+| `"pt"` (padrão) | `10.000,5` | GRÁFICO | Fonte: / Elaboração dos autores. / Nota: |
+| `"en"` | `10,000.5` | FIGURE | Source: / Authors' elaboration. / Note: |
+| `"es"` | `10.000,5` | GRÁFICO | Fuente: / Elaboración de los autores. / Nota: |
+
+```{r}
+label_ipea(accuracy = 0.1)(c(1500.5, 20000))
+
+ipea_lang("en")
+label_ipea(accuracy = 0.1)(c(1500.5, 20000))
+
+ipea_lang("pt")
+```
+
+Cada função lê o idioma no momento em que é chamada. Um gráfico montado antes da troca
+permanece, portanto, no idioma anterior, e o recomendado é chamar `ipea_lang()` no início
+do código. Para mudar o idioma de uma única função, usa-se o argumento `lang` (por
+exemplo, `scale_y_ipea_continuous(lang = "en")`). O argumento `decimal.mark`, quando
+informado, prevalece sobre o idioma.
+
+Apenas o português segue o padrão identificado nas publicações. As palavras em inglês e em espanhol são
+tradução feita para o pacote e ainda não foram conferidas com o Editorial.
+
+## 10. Fonte
+
+As publicações do Ipea são compostas em Frutiger. A função `ipea_font()` procura, entre as
+fontes instaladas no computador, a Frutiger, a Helvetica e a Arial, nessa ordem, e devolve
+a primeira que encontrar. Se não houver nenhuma das três, devolve a fonte sem serifa
+padrão do sistema.
+
+```{r}
+ipea_font()
+```
+
+O tema usa esse resultado. Outra família pode ser indicada no argumento `family` de
+`theme_ipea()`.
+
+## 11. Medidas do Manual em outras camadas
+
+As camadas do pacote já saem com as medidas do padrão. Há gráficos, no entanto, que pedem
+um elemento a mais: uma linha de referência, uma reta de tendência, um intervalo de
+confiança, uma anotação. Esses elementos são feitos com as camadas do `ggplot2`, e nelas
+as medidas não estão na unidade do Manual Editorial, que define espessuras e textos em
+pontos e o marcador em milímetros. No `ggplot2`, `linewidth = 1` desenha uma linha de
+cerca de 2,13 pt, o `size` de um texto é dado em milímetros e o `size` de um ponto não
+corresponde ao seu diâmetro.
+
+Três funções fazem a conversão.
+
+| Função | Recebe | Devolve |
+|---|---|---|
+| `ipea_linewidth()` | espessura em pontos | valor para `linewidth` |
+| `ipea_fontsize()` | tamanho do texto em pontos | valor para `size` de `geom_text()` e `annotate()` |
+| `ipea_pointsize()` | diâmetro do marcador em milímetros | valor para `size` de `geom_point()` |
+
+```{r}
+ipea_linewidth(0.75)
+ipea_fontsize(7)
+ipea_pointsize(2)
+```
+
+O exemplo a seguir tem dados fictícios de dez Unidades da Federação: uma estimativa, o
+seu intervalo de confiança e a média do conjunto. O intervalo e a linha da média são
+desenhados com 0,75 pt, e a anotação, com 7 pt, o tamanho dos textos dos eixos.
+
+```{r, fig.height = 70 / 25.4}
+uf <- data.frame(
+  uf    = c("RJ", "RS", "BA", "MG", "PE", "SP", "PR", "CE", "PA", "AM"),
+  valor = c(7.8, 7.3, 7.0, 6.8, 6.3, 5.8, 5.5, 5.1, 4.5, 3.6),
+  erro  = c(0.7, 0.8, 0.8, 0.7, 0.8, 0.6, 0.6, 0.5, 0.7, 0.7)
+)
+uf$uf <- factor(uf$uf, levels = rev(uf$uf))
+media <- mean(uf$valor)
+
+ggplot(uf, aes(valor, uf)) +
+  geom_vline(xintercept = media, colour = "#C1272D", linewidth = ipea_linewidth(0.75)) +
+  geom_linerange(aes(xmin = valor - erro, xmax = valor + erro),
+                 colour = ipea_colors("nt")[1], linewidth = ipea_linewidth(0.75)) +
+  geom_point_ipea(colour = ipea_colors("nt")[1]) +
+  annotate("text", x = media + 0.1, y = 1, label = "Média", hjust = 0,
+           colour = ipea_style("nt")$ink, family = ipea_font(), size = ipea_fontsize(7)) +
+  scale_x_ipea_continuous(limits = c(0, 10), breaks = seq(0, 10, 2)) +
+  labs(x = "Domicílios unipessoais (%)", y = NULL) +
+  theme_ipea("nt", grid = "vertical")
+```
+
+Os tamanhos de texto definidos em `theme()` já estão em pontos e não precisam de
+conversão.
+
