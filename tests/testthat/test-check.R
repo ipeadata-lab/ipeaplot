@@ -229,3 +229,42 @@ test_that("hollow bars are a note; an outline on filled bars is a warning", {
   branca <- ggplot2::ggplot(d[d$g == "b", ], ggplot2::aes(factor(ano), v)) + ggplot2::geom_col(fill = "white") + theme_ipea()
   expect_equal(check_ipea(branca)$status[check_ipea(branca)$item == "colours"], "warning")
 })
+
+test_that("a short colour bar is reported; the bar of the package is not", {
+  base <- ggplot2::ggplot(ggplot2::mpg, ggplot2::aes(displ, hwy, colour = cty)) + geom_point_ipea()
+  curta <- check_ipea(base + theme_ipea())
+  expect_equal(curta$status[curta$item == "colourbar"], "warning")
+  expect_match(curta$message[curta$item == "colourbar"], "scale_colour_ipea_c")
+  boa <- check_ipea(base + scale_colour_ipea_c() + theme_ipea())
+  expect_equal(boa$status[boa$item == "colourbar"], "ok")
+  ao_lado <- check_ipea(base + scale_colour_ipea_c() + theme_ipea(legend_position = "right"))
+  expect_equal(ao_lado$status[ao_lado$item == "colourbar"], "ok")
+  # uma barra de outra escala, alongada pelo usuario, tambem passa
+  alongada <- check_ipea(base + theme_ipea() + ggplot2::theme(legend.key.width = grid::unit(8, "mm")))
+  expect_equal(alongada$status[alongada$item == "colourbar"], "ok")
+  # sem barra de cores, o item nao aparece
+  discreta <- ggplot2::ggplot(ggplot2::mpg, ggplot2::aes(displ, hwy, colour = drv)) + geom_point_ipea() + theme_ipea()
+  expect_false("colourbar" %in% check_ipea(discreta)$item)
+  sem_legenda <- check_ipea(base + theme_ipea(legend_position = "none"))
+  expect_false("colourbar" %in% sem_legenda$item)
+})
+
+test_that("check_ipea() opens no window or file and gives back the current device", {
+  base <- ggplot2::ggplot(ggplot2::mpg, ggplot2::aes(displ, hwy, colour = cty)) + geom_point_ipea()
+  antes <- grDevices::dev.list()
+  check_ipea(base + theme_ipea())
+  expect_identical(grDevices::dev.list(), antes)
+  # com um dispositivo em uso, ele continua sendo o atual
+  arq <- tempfile(fileext = ".pdf"); grDevices::pdf(arq)
+  meu <- grDevices::dev.cur()
+  check_ipea(base + scale_colour_ipea_c() + theme_ipea())
+  expect_identical(grDevices::dev.cur(), meu)
+  grDevices::dev.off(); unlink(arq)
+  # sem dispositivo aberto, nao cria Rplots.pdf na pasta de trabalho
+  pasta <- tempfile(); dir.create(pasta)
+  withr::with_dir(pasta, {
+    while (!is.null(grDevices::dev.list())) grDevices::dev.off()
+    check_ipea(base + theme_ipea())
+    expect_false(file.exists("Rplots.pdf"))
+  })
+})

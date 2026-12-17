@@ -46,6 +46,34 @@ ipea_exemplos <- function(x, n = 3) {
   paste0(paste0('"', utils::head(x, n), '"', collapse = ", "), if (length(x) > n) ", ..." else "")
 }
 
+# Comprimento, em mm, de cada barra de cores do grafico (legenda de escala
+# continua). Mede a barra no grafico montado, que e onde o comprimento fica
+# definido: depende da guia, do tema e da posicao da legenda. Sem barra de
+# cores, ou se o grafico nao puder ser montado, devolve numeric(0).
+ipea_colourbar_lengths <- function(plot) {
+  aberto <- grDevices::dev.cur()
+  grDevices::pdf(NULL)
+  on.exit({
+    grDevices::dev.off()
+    if (aberto > 1) grDevices::dev.set(aberto)
+  })
+  tryCatch({
+    tabela <- ggplot2::ggplotGrob(plot)
+    caixas <- tabela$grobs[grepl("^guide-box", tabela$layout$name)]
+    unlist(lapply(caixas, function(caixa) {
+      if (!inherits(caixa, "gtable")) return(numeric(0))
+      unlist(lapply(caixa$grobs, function(guia) {
+        if (!inherits(guia, "gtable")) return(numeric(0))
+        k <- which(guia$layout$name == "bar")
+        vapply(k, function(i) {
+          max(grid::convertWidth(guia$widths[guia$layout$l[i]], "mm", valueOnly = TRUE),
+              grid::convertHeight(guia$heights[guia$layout$t[i]], "mm", valueOnly = TRUE))
+        }, numeric(1))
+      }))
+    }))
+  }, error = function(e) numeric(0))
+}
+
 # ---- verificacao -------------------------------------------------------------
 
 #' Check a plot against the Ipea standard
@@ -75,6 +103,7 @@ ipea_exemplos <- function(x, n = 3) {
 #' | `grid` | grid of 0.5 pt in `#C7C8CA`, no minor grid |
 #' | `background` | white background |
 #' | `legend` | legend at the bottom, without title |
+#' | `colourbar` | colour bar of continuous legends at least 20 mm long |
 #' | `colours` | colours of the layers within the palette of the style |
 #' | `n_series` | no more series than colours in the palette |
 #' | `bar_outline` | bars without outline (note for hollow bars) |
@@ -129,6 +158,16 @@ check_ipea <- function(plot = ggplot2::last_plot(), style = NULL, lang = NULL) {
   }
   lang <- ipea_resolve_lang(lang)
   decimal.mark <- .ipea_langs[[lang]]$decimal.mark
+  # Montar o grafico pede medidas ao dispositivo grafico. Sem um dispositivo
+  # aberto, o R abriria o padrao: uma janela, ou o arquivo Rplots.pdf fora de
+  # sessao interativa. A verificacao usa um dispositivo sem saida e devolve o
+  # que estava em uso.
+  aberto <- grDevices::dev.cur()
+  grDevices::pdf(NULL)
+  on.exit({
+    grDevices::dev.off()
+    if (aberto > 1) grDevices::dev.set(aberto)
+  }, add = TRUE)
   constr <- ggplot2::ggplot_build(plot)
   tema <- ggplot2::complete_theme(plot$theme)
   nome_estilo <- if (is.null(style)) ipea_guess_style(tema) else ipea_style(style)$name
@@ -257,6 +296,17 @@ check_ipea <- function(plot = ggplot2::last_plot(), style = NULL, lang = NULL) {
     }, logical(1)))
     if (tem_titulo) problemas <- c(problemas, "The legend has a title; the standard is no title.")
     registrar("legend", problemas)
+
+    # barra de cores: a do ggplot2 tira o comprimento da chave da legenda, que
+    # theme_ipea() fixa em 2 mm; fica com cerca de 1 cm e os numeros se sobrepoem
+    comprimentos <- ipea_colourbar_lengths(plot)
+    if (length(comprimentos) > 0) {
+      curtas <- comprimentos[comprimentos < 20]
+      registrar("colourbar", if (length(curtas) > 0) {
+        paste0("The colour bar of the legend is ", pt(min(curtas)), " mm long and its labels may overlap. ",
+               "Use scale_colour_ipea_c() or scale_fill_ipea_c(), which draw a bar of 40 mm.")
+      } else character(0))
+    }
   }
 
   # ---- cores das camadas

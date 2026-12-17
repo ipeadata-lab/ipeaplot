@@ -111,3 +111,32 @@ test_that("scales pass arguments on to ggplot2", {
   expect_equal(sc$name, "Regiao")
   expect_error(scale_fill_ipea_d("td", type = "divergente"))
 })
+
+test_that("the colour bar of the continuous scales has its own length (issue: overlapping labels)", {
+  barra <- function(p) {
+    arq <- tempfile(fileext = ".pdf"); grDevices::pdf(arq, width = 164 / 25.4, height = 70 / 25.4)
+    on.exit({grDevices::dev.off(); unlink(arq)})
+    g <- ggplot2::ggplotGrob(p)
+    caixa <- g$grobs[[grep("guide-box", g$layout$name)[vapply(g$grobs[grep("guide-box", g$layout$name)],
+                                                               function(x) !inherits(x, "zeroGrob"), logical(1))][1]]]
+    guia <- caixa$grobs[[1]]
+    b <- guia$grobs[[which(guia$layout$name == "bar")]]
+    c(largura = grid::convertWidth(guia$widths[guia$layout$l[guia$layout$name == "bar"]], "mm", valueOnly = TRUE),
+      altura = grid::convertHeight(guia$heights[guia$layout$t[guia$layout$name == "bar"]], "mm", valueOnly = TRUE))
+  }
+  base <- ggplot2::ggplot(ggplot2::mpg, ggplot2::aes(displ, hwy, colour = cty)) + geom_point_ipea()
+  embaixo <- barra(base + scale_colour_ipea_c() + theme_ipea())
+  expect_equal(unname(embaixo), c(40, 3), tolerance = 0.01)
+  ao_lado <- barra(base + scale_colour_ipea_c() + theme_ipea(legend_position = "right"))
+  expect_equal(unname(ao_lado), c(3, 40), tolerance = 0.01)
+  preench <- ggplot2::ggplot(ggplot2::faithfuld, ggplot2::aes(waiting, eruptions, fill = density)) +
+    ggplot2::geom_raster() + scale_fill_ipea_c() + theme_ipea()
+  expect_equal(unname(barra(preench)), c(40, 3), tolerance = 0.01)
+  # a guia informada pelo usuario prevalece (no tema da guia, a medida vale como esta)
+  propria <- base + scale_colour_ipea_c(guide = ggplot2::guide_colourbar(
+    theme = ggplot2::theme(legend.key.width = grid::unit(25, "mm")))) + theme_ipea()
+  expect_equal(unname(barra(propria))[1], 25, tolerance = 0.01)
+  expect_s3_class(scale_colour_ipea_c(guide = "legend"), "ScaleContinuous")
+  # as legendas discretas nao mudam
+  expect_equal(as.numeric(grid::convertUnit(theme_ipea()$legend.key.size, "mm")), 2 + ipea_linewidth(0.5))
+})

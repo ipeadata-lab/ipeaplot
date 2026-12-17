@@ -34,6 +34,7 @@ scale_colour_ipea_c(
   ...,
   decimal.mark = NULL,
   labels = NULL,
+  guide = NULL,
   aesthetics = "colour",
   lang = NULL
 )
@@ -44,6 +45,7 @@ scale_fill_ipea_c(
   ...,
   decimal.mark = NULL,
   labels = NULL,
+  guide = NULL,
   aesthetics = "fill",
   lang = NULL
 )
@@ -86,6 +88,12 @@ scales) or \code{\link[ggplot2:scale_colour_gradientn]{ggplot2::scale_colour_gra
 \item{labels}{Labels of the legend of continuous scales. The default,
 \code{NULL}, uses \code{\link[=label_ipea]{label_ipea()}}.}
 
+\item{guide}{Legend of continuous scales. The default, \code{NULL}, draws a
+colour bar 40 mm long and 3 mm thick, along the legend: horizontal when the
+legend is at the bottom or at the top, vertical when it is at the sides.
+Any 'ggplot2' guide can be given instead, such as
+\code{\link[ggplot2:guide_colourbar]{ggplot2::guide_colourbar()}} or \code{"legend"}.}
+
 \item{lang}{Language of the number format of continuous scales: \code{"pt"},
 \code{"en"} or \code{"es"}. The default, \code{NULL}, uses the language of the session,
 set with \code{\link[=ipea_lang]{ipea_lang()}}.}
@@ -108,6 +116,15 @@ gradient from the lightest (low values) to the darkest tone (high values).
 \code{theme_ipea()} already makes the palettes of the style the default of the
 plot, so these scales are only needed to change the style, the type or the
 direction of the palette, or to format the numbers of a continuous legend.
+}
+\details{
+\code{\link[=theme_ipea]{theme_ipea()}} sets the legend key to the 2 mm sample of the Editorial
+Manual, a size meant for discrete legends. A colour bar drawn by 'ggplot2'
+takes its length from the key (five times its size) and would be about 1 cm
+long, with overlapping labels. The continuous scales of the package
+therefore bring their own colour bar. A plot that uses \code{\link[=theme_ipea]{theme_ipea()}} with
+a continuous colour and no \verb{scale_*_ipea_c()} still gets the short bar: add
+the scale to fix it. \code{\link[=check_ipea]{check_ipea()}} reports this case.
 }
 \examples{
 library(ggplot2)

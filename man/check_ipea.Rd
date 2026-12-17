@@ -45,6 +45,7 @@ What is checked:\tabular{ll}{
    \code{grid} \tab grid of 0.5 pt in \verb{#C7C8CA}, no minor grid \cr
    \code{background} \tab white background \cr
    \code{legend} \tab legend at the bottom, without title \cr
+   \code{colourbar} \tab colour bar of continuous legends at least 20 mm long \cr
    \code{colours} \tab colours of the layers within the palette of the style \cr
    \code{n_series} \tab no more series than colours in the palette \cr
    \code{bar_outline} \tab bars without outline (note for hollow bars) \cr
